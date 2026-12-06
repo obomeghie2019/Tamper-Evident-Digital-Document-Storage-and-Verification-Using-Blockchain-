@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — Tamper-Proof Document Verification System</title>
+<style>
+  :root {
+    --navy: #0c2d4a;
+    --blue: #1f6fb2;
+    --green: #1d9e75;
+    --red: #c0392b;
+    --amber: #b7791f;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --border: #dde3e9;
+    --text: #1c2733;
+    --muted: #5c6b7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; padding: 0 0 60px;
+  }
+  header {
+    background: var(--navy); color: white; padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0 0 4px; font-size: 19px; }
+  header p { margin: 0; color: #b8cbdc; font-size: 13px; }
+  .who { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .who a { color: #cfe3f5; text-decoration: none; }
+  .who button {
+    font-family: inherit;
+    background: linear-gradient(to bottom, #2f5f85 0%, #1c4a6c 55%, #163c58 100%);
+    border: 1px solid #0a2740; color: white;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.3);
+    padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer;
+  }
+  .who button:hover { background: linear-gradient(to bottom, #386f99 0%, #22587e 55%, #1a4767 100%); }
+  .who button:active { box-shadow: inset 0 2px 3px rgba(0,0,0,0.35); transform: translateY(1px); }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card h2 { margin-top: 0; font-size: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=email] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+  }
+  button.primary {
+    margin-top: 18px;
+    font-family: inherit; color: #ffffff;
+    border: 1px solid #14507f; border-radius: 4px;
+    background: linear-gradient(to bottom, #3a8dd0 0%, #1f6fb2 55%, #185a90 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.25);
+    padding: 10px 18px; font-size: 14px; cursor: pointer;
+  }
+  button.primary:hover { background: linear-gradient(to bottom, #4497d8 0%, #2679ba 55%, #1c649e 100%); }
+  button.primary:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); transform: translateY(1px); }
+  .result { margin-top: 16px; padding: 12px 14px; border-radius: 8px; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  .result.ok { background: #e7f6ef; border: 1px solid var(--green); color: #0f6e56; }
+  .result.bad { background: #fdecea; border: 1px solid var(--red); color: #822013; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .pill { padding: 2px 8px; border-radius: 20px; font-size: 12px; }
+  .pill.active { background: #e7f6ef; color: #0f6e56; }
+  .pill.revoked { background: #fdecea; color: #822013; }
+  .pill.verified { background: #e7f6ef; color: #0f6e56; }
+  .pill.not_verified { background: #fdecea; color: #822013; }
+  .pill.not_found { background: #fbf3e3; color: #6b4c0d; }
+  .pill.altered { background: #fdecea; color: #822013; font-weight: 600; }
+  .revoke-btn {
+    font-family: inherit;
+    background: linear-gradient(to bottom, #e8837a 0%, #c0392b 55%, #9c2e21 100%);
+    border: 1px solid #7a2119; color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 2px rgba(0,0,0,0.25);
+    padding: 5px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;
+  }
+  .revoke-btn:hover { background: linear-gradient(to bottom, #ec938b 0%, #cf4133 55%, #a83426 100%); }
+  .revoke-btn:active { box-shadow: inset 0 2px 3px rgba(0,0,0,0.3); transform: translateY(1px); }
+  .revoke-btn:disabled { opacity: 0.4; cursor: default; }
+  .refresh { font-size: 12px; color: var(--blue); cursor: pointer; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .status-line { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Admin Dashboard</h1>
+    <p>Tamper-Proof Digital Document Storage and Verification System</p>
+  </div>
+  <div class="who">
+    <a href="index.html">Register &amp; Verify view</a>
+    <span id="whoami"></span>
+    <button onclick="logout()">Log out</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>System status</h2>
+    <p class="status-line" id="statusLine">Loading…</p>
+  </div>
+
+  <div class="card">
+    <h2>Add a new issuing institution</h2>
+    <p class="hint">Assigns the institution a funded local blockchain wallet and authorizes it on-chain to register documents.</p>
+    <div class="grid2">
+      <div>
+        <label>Institution name</label>
+        <input type="text" id="instName" placeholder="e.g. Federal Ministry of Education" />
+      </div>
+      <div>
+        <label>Contact email (optional)</label>
+        <input type="email" id="instEmail" placeholder="records@example.gov.ng" />
+      </div>
+    </div>
+    <button class="primary" onclick="addInstitution()">Add institution</button>
+    <div id="addInstResult"></div>
+  </div>
+
+  <div class="card">
+    <h2>Issuing institutions <span class="refresh" onclick="loadInstitutions()">refresh</span></h2>
+    <table id="institutionsTable">
+      <thead><tr><th>Name</th><th>Issuer key</th><th>Wallet address</th><th>Status</th><th>Added</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Registered documents <span class="refresh" onclick="loadDocuments()">refresh</span></h2>
+    <table id="documentsTable">
+      <thead><tr><th>ID</th><th>File</th><th>Type</th><th>SHA-256 (truncated)</th><th>Tx hash (truncated)</th><th>Date</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Verification log <span class="refresh" onclick="loadLogs()">refresh</span></h2>
+    <table id="logsTable">
+      <thead><tr><th>ID</th><th>File</th><th>Result</th><th>Submitted hash (truncated)</th><th>Time</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const session = JSON.parse(localStorage.getItem("session") || "null");
+if (!session || !session.token || session.role !== "admin") {
+  window.location.href = "login.html";
+}
+document.getElementById("whoami").textContent = session ? `${session.username} (admin)` : "";
+
+function authHeaders(extra = {}) {
+  return { ...extra, Authorization: "Bearer " + session.token };
+}
+
+function logout() {
+  fetch("/api/logout", { method: "POST", headers: authHeaders() }).finally(() => {
+    localStorage.removeItem("session");
+    window.location.href = "login.html";
+  });
+}
+
+function truncate(str, n = 18) {
+  if (!str) return "";
+  return str.length > n ? str.slice(0, n) + "…" : str;
+}
+
+async function loadStatus() {
+  const res = await fetch("/api/status");
+  const json = await res.json();
+  document.getElementById("statusLine").textContent = `Smart contract: ${json.contractAddress}`;
+}
+
+async function addInstitution() {
+  const name = document.getElementById("instName").value.trim();
+  const email = document.getElementById("instEmail").value.trim();
+  const resultBox = document.getElementById("addInstResult");
+  resultBox.innerHTML = "";
+  if (!name) {
+    resultBox.innerHTML = `<div class="result bad">Institution name is required.</div>`;
+    return;
+  }
+  try {
+    const res = await fetch("/api/institutions", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ name, email }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Failed to add institution.");
+    resultBox.innerHTML = `<div class="result ok">Added "${json.name}" — issuer key: ${json.issuer_key}
+Wallet: ${json.wallet_address}
+Authorized on-chain and ready to register documents.</div>`;
+    document.getElementById("instName").value = "";
+    document.getElementById("instEmail").value = "";
+    loadInstitutions();
+  } catch (err) {
+    resultBox.innerHTML = `<div class="result bad">${err.message}</div>`;
+  }
+}
+
+async function revokeInstitution(id, name) {
+  if (!confirm(`Revoke "${name}"? It will no longer be able to register new documents.`)) return;
+  try {
+    const res = await fetch(`/api/institutions/${id}/revoke`, {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Failed to revoke institution.");
+    loadInstitutions();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function loadInstitutions() {
+  const res = await fetch("/api/institutions");
+  const rows = await res.json();
+  const tbody = document.querySelector("#institutionsTable tbody");
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td>${r.name}</td>
+    <td>${r.issuer_key}</td>
+    <td>${truncate(r.wallet_address)}</td>
+    <td><span class="pill ${r.status}">${r.status}</span></td>
+    <td>${r.created_at}</td>
+    <td>${r.status === "active"
+      ? `<button class="revoke-btn" onclick="revokeInstitution(${r.institution_id}, '${r.name.replace(/'/g, "\\'")}')">Revoke</button>`
+      : ""}</td>
+  </tr>`).join("");
+}
+
+async function loadDocuments() {
+  const res = await fetch("/api/documents");
+  const docs = await res.json();
+  const tbody = document.querySelector("#documentsTable tbody");
+  tbody.innerHTML = docs.map(d => `<tr>
+    <td>${d.document_id}</td><td>${d.file_name}</td><td>${d.document_type || ""}</td>
+    <td>${truncate(d.sha256_hash)}</td><td>${truncate(d.blockchain_txid)}</td>
+    <td>${d.upload_date}</td></tr>`).join("");
+}
+
+async function loadLogs() {
+  const res = await fetch("/api/logs");
+  const logs = await res.json();
+  const tbody = document.querySelector("#logsTable tbody");
+  tbody.innerHTML = logs.map(l => `<tr>
+    <td>${l.verification_id}</td><td>${l.file_name || "-"}</td>
+    <td><span class="pill ${l.result}">${l.result.replace('_',' ')}</span></td>
+    <td>${truncate(l.submitted_hash)}</td><td>${l.verification_time}</td></tr>`).join("");
+}
+
+if (session && session.token) {
+  loadStatus();
+  loadInstitutions();
+  loadDocuments();
+  loadLogs();
+}
+</script>
+</body>
+</html>
