@@ -1,0 +1,23 @@
+{
+  "name": "tamperproof-docsys",
+  "version": "1.0.0",
+  "description": "Tamper-Proof Digital Document Storage and Verification System using Blockchain Technology",
+  "main": "server/index.js",
+  "scripts": {
+    "compile": "hardhat compile",
+    "chain": "hardhat node",
+    "deploy": "hardhat run scripts/deploy.js --network localhost",
+    "start": "node server/index.js",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "better-sqlite3": "^11.3.0",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.0",
+    "express": "^4.19.2",
+    "hardhat": "^2.22.0",
+    "multer": "^1.4.5-lts.1",
+    "solc": "^0.8.20"
+  }
+}

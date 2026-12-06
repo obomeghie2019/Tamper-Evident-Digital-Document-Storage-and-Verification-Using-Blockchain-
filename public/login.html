@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in — Tamper-Proof Document Verification System</title>
+<style>
+  :root {
+    --navy: #0c2d4a;
+    --blue: #1f6fb2;
+    --red: #c0392b;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --border: #dde3e9;
+    --text: #1c2733;
+    --muted: #5c6b7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 4px 24px rgba(12, 45, 74, 0.08);
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; color: var(--navy); }
+  p.sub { margin: 0 0 24px; font-size: 13px; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+  }
+  button {
+    margin-top: 20px; width: 100%;
+    font-family: inherit; color: #ffffff;
+    border: 1px solid #14507f; border-radius: 4px;
+    background: linear-gradient(to bottom, #3a8dd0 0%, #1f6fb2 55%, #185a90 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.25);
+    padding: 11px; font-size: 14px; cursor: pointer;
+  }
+  button:hover { background: linear-gradient(to bottom, #4497d8 0%, #2679ba 55%, #1c649e 100%); }
+  button:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); transform: translateY(1px); }
+  .error { margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: 13px;
+    background: #fdecea; border: 1px solid var(--red); color: #822013; display: none; }
+  .hint { margin-top: 18px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .hint code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tamper-Proof Document Verification System</h1>
+    <p class="sub">Sign in to continue.</p>
+    <form id="loginForm">
+      <label>Username</label>
+      <input type="text" name="username" autocomplete="username" required />
+      <label>Password</label>
+      <input type="password" name="password" autocomplete="current-password" required />
+      <button type="submit">Sign in</button>
+    </form>
+    <div class="error" id="errorBox"></div>
+    <div class="hint">
+      Demo accounts: <code>admin / admin123</code> (Admin Dashboard) and <code>user / user123</code> (Register &amp; Verify).
+    </div>
+  </div>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const errorBox = document.getElementById("errorBox");
+  errorBox.style.display = "none";
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: form.username.value,
+        password: form.password.value,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Login failed.");
+    localStorage.setItem("session", JSON.stringify(json));
+    window.location.href = json.role === "admin" ? "admin.html" : "index.html";
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.style.display = "block";
+  }
+});
+
+// Already signed in? Skip straight past the login page.
+try {
+  const existing = JSON.parse(localStorage.getItem("session") || "null");
+  if (existing && existing.token) {
+    window.location.href = existing.role === "admin" ? "admin.html" : "index.html";
+  }
+} catch (e) {}
+</script>
+</body>
+</html>
