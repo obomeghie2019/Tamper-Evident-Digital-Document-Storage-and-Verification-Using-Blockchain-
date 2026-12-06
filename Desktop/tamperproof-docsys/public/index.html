@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tamper-Proof Digital Document Storage and Verification System</title>
+<style>
+  :root {
+    --navy: #0c2d4a;
+    --blue: #1f6fb2;
+    --green: #1d9e75;
+    --red: #c0392b;
+    --amber: #b7791f;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --border: #dde3e9;
+    --text: #1c2733;
+    --muted: #5c6b7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0 0 60px;
+  }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 24px 32px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #b8cbdc; font-size: 13px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab {
+    padding: 10px 18px; border-radius: 8px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); font-size: 14px;
+  }
+  .tab.active { background: var(--navy); color: white; border-color: var(--navy); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card h2 { margin-top: 0; font-size: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=email], select {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+  }
+  input[type=file] { margin-top: 4px; }
+  button {
+    margin-top: 18px;
+    font-family: inherit;
+    color: #ffffff;
+    border: 1px solid #14507f;
+    border-radius: 4px;
+    background: linear-gradient(to bottom, #3a8dd0 0%, #1f6fb2 55%, #185a90 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.25);
+    padding: 9px 18px; font-size: 14px; cursor: pointer;
+  }
+  button:hover { background: linear-gradient(to bottom, #4497d8 0%, #2679ba 55%, #1c649e 100%); }
+  button:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); transform: translateY(1px); }
+  .result { margin-top: 18px; padding: 14px; border-radius: 8px; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  .result.ok { background: #e7f6ef; border: 1px solid var(--green); color: #0f6e56; }
+  .result.bad { background: #fdecea; border: 1px solid var(--red); color: #822013; }
+  .result.warn { background: #fbf3e3; border: 1px solid var(--amber); color: #6b4c0d; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .pill { padding: 2px 8px; border-radius: 20px; font-size: 12px; }
+  .pill.verified { background: #e7f6ef; color: #0f6e56; }
+  .pill.not_verified { background: #fdecea; color: #822013; }
+  .pill.not_found { background: #fbf3e3; color: #6b4c0d; }
+  .pill.altered { background: #fdecea; color: #822013; font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .refresh { font-size: 12px; color: var(--blue); cursor: pointer; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .who { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .who a { color: #cfe3f5; text-decoration: none; }
+  .who button {
+    font-family: inherit;
+    background: linear-gradient(to bottom, #2f5f85 0%, #1c4a6c 55%, #163c58 100%);
+    border: 1px solid #0a2740;
+    color: white;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.3);
+    padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; margin-top: 0;
+  }
+  .who button:hover { background: linear-gradient(to bottom, #386f99 0%, #22587e 55%, #1a4767 100%); }
+  .who button:active { box-shadow: inset 0 2px 3px rgba(0,0,0,0.35); transform: translateY(1px); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Tamper-Proof Digital Document Storage and Verification System</h1>
+    <p>Blockchain-based document authenticity platform &mdash; Nigerian parastatal document verification prototype</p>
+  </div>
+  <div class="who">
+    <a href="admin.html" id="adminLink" style="display:none;">Admin Dashboard</a>
+    <span id="whoami"></span>
+    <button onclick="logout()">Log out</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active" data-panel="register">Register document</div>
+    <div class="tab" data-panel="verify">Verify document</div>
+    <div class="tab" data-panel="audit">Audit trail</div>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="panel active" id="panel-register">
+    <div class="card">
+      <h2>Issue &amp; register a new document</h2>
+      <p class="hint">Simulates an issuing parastatal (e.g. a university registrar or a state land registry) registering a document's fingerprint on-chain.</p>
+      <form id="registerForm">
+        <label>Issuing institution</label>
+        <select name="issuerKey" id="issuerKeySelect" required>
+          <option value="university">University Registrar</option>
+          <option value="landRegistry">State Land Registry</option>
+        </select>
+
+        <label>Issuer name</label>
+        <input type="text" name="issuerName" placeholder="e.g. University of Lagos Registry" required />
+
+        <label>Issuer contact email</label>
+        <input type="email" name="issuerEmail" placeholder="registry@example.edu.ng" required />
+
+        <label>Document type</label>
+        <input type="text" name="documentType" placeholder="e.g. Degree Certificate, Certificate of Occupancy" required />
+
+        <label>Document file</label>
+        <input type="file" name="document" required />
+
+        <button type="submit">Register on blockchain</button>
+      </form>
+      <div id="registerResult"></div>
+    </div>
+  </div>
+
+  <!-- VERIFY -->
+  <div class="panel" id="panel-verify">
+    <div class="card">
+      <h2>Verify a document's authenticity</h2>
+      <p class="hint">Upload any file to recompute its hash and compare it against the blockchain record. Try re-uploading a registered file unchanged (Verified), then a slightly edited copy (Not Verified), then a completely unrelated file (Not Found).</p>
+      <form id="verifyForm">
+        <label>Document file</label>
+        <input type="file" name="document" required />
+        <button type="submit">Verify</button>
+      </form>
+      <div id="verifyResult"></div>
+    </div>
+  </div>
+
+  <!-- AUDIT -->
+  <div class="panel" id="panel-audit">
+    <div class="card">
+      <h2>Registered documents <span class="refresh" onclick="loadDocuments()">refresh</span></h2>
+      <table id="documentsTable">
+        <thead><tr><th>ID</th><th>File</th><th>Type</th><th>SHA-256 (truncated)</th><th>Tx hash (truncated)</th><th>Date</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Verification log <span class="refresh" onclick="loadLogs()">refresh</span></h2>
+      <table id="logsTable">
+        <thead><tr><th>ID</th><th>File</th><th>Result</th><th>Submitted hash (truncated)</th><th>Time</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Login guard -----------------------------------------------------------
+const session = JSON.parse(localStorage.getItem("session") || "null");
+if (!session || !session.token) {
+  window.location.href = "login.html";
+}
+document.getElementById("whoami").textContent = session ? session.username : "";
+if (session && session.role === "admin") {
+  document.getElementById("adminLink").style.display = "inline";
+}
+function logout() {
+  fetch("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + (session ? session.token : "") } })
+    .finally(() => {
+      localStorage.removeItem("session");
+      window.location.href = "login.html";
+    });
+}
+
+// Populate the issuer dropdown with any institutions added via the Admin
+// Dashboard, in addition to the two built-in demo issuers already in the markup.
+async function loadIssuerOptions() {
+  try {
+    const res = await fetch("/api/institutions");
+    const rows = await res.json();
+    const select = document.getElementById("issuerKeySelect");
+    rows.filter(r => r.status === "active").forEach(r => {
+      if (![...select.options].some(o => o.value === r.issuer_key)) {
+        const opt = document.createElement("option");
+        opt.value = r.issuer_key;
+        opt.textContent = r.name;
+        select.appendChild(opt);
+      }
+    });
+  } catch (e) { /* non-fatal: built-in options still work */ }
+}
+loadIssuerOptions();
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
+    if (tab.dataset.panel === "audit") { loadDocuments(); loadLogs(); }
+  });
+});
+
+function truncate(str, n = 18) {
+  if (!str) return "";
+  return str.length > n ? str.slice(0, n) + "…" : str;
+}
+
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const resultBox = document.getElementById("registerResult");
+  resultBox.innerHTML = "";
+  try {
+    const res = await fetch("/api/register", { method: "POST", body: data });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Registration failed");
+    resultBox.innerHTML = `<div class="result ok">Document registered successfully.
+Document ID: ${json.documentId}
+SHA-256 hash: ${json.sha256}
+IPFS CID: ${json.ipfsCID}
+Blockchain tx hash: ${json.blockchainTxHash}
+Issuer address: ${json.issuerAddress}
+Smart contract: ${json.contractAddress}</div>`;
+    form.reset();
+  } catch (err) {
+    resultBox.innerHTML = `<div class="result bad">${err.message}</div>`;
+  }
+});
+
+document.getElementById("verifyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const resultBox = document.getElementById("verifyResult");
+  resultBox.innerHTML = "";
+  try {
+    const res = await fetch("/api/verify", { method: "POST", body: data });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Verification failed");
+    const cls = json.result === "verified" ? "ok" : json.result === "not_found" ? "warn" : "bad";
+    const label = json.result === "verified" ? "VERIFIED — this exact document is registered and unaltered."
+      : json.result === "altered" ? "FILE ALTERED — this document has been modified since it was registered. It does not match the blockchain record."
+      : json.result === "not_found" ? "NOT FOUND — no matching record exists on the blockchain."
+      : "NOT VERIFIED — a local record exists but the hash does not match the blockchain record.";
+    const matchInfo = json.matchedDocument
+      ? `\nMatches registered document: "${json.matchedDocument.file_name}" (ID ${json.matchedDocument.document_id}, registered ${json.matchedDocument.upload_date})` +
+        (json.similarity !== null ? `\nContent similarity: ${(json.similarity * 100).toFixed(1)}%` : "")
+      : "";
+    resultBox.innerHTML = `<div class="result ${cls}">${label}
+${matchInfo}
+Computed SHA-256: ${json.sha256}
+On-chain record found: ${json.onChain.exists}
+${json.onChain.exists ? "Issuer address: " + json.onChain.issuer + "\nDocument type: " + json.onChain.documentType + "\nIPFS CID: " + json.onChain.ipfsCID + "\nRegistered at (unix): " + json.onChain.timestamp : ""}</div>`;
+  } catch (err) {
+    resultBox.innerHTML = `<div class="result bad">${err.message}</div>`;
+  }
+});
+
+async function loadDocuments() {
+  const res = await fetch("/api/documents");
+  const docs = await res.json();
+  const tbody = document.querySelector("#documentsTable tbody");
+  tbody.innerHTML = docs.map(d => `<tr>
+    <td>${d.document_id}</td><td>${d.file_name}</td><td>${d.document_type || ""}</td>
+    <td>${truncate(d.sha256_hash)}</td><td>${truncate(d.blockchain_txid)}</td>
+    <td>${d.upload_date}</td></tr>`).join("");
+}
+
+async function loadLogs() {
+  const res = await fetch("/api/logs");
+  const logs = await res.json();
+  const tbody = document.querySelector("#logsTable tbody");
+  tbody.innerHTML = logs.map(l => `<tr>
+    <td>${l.verification_id}</td><td>${l.file_name || "-"}</td>
+    <td><span class="pill ${l.result}">${l.result.replace('_',' ')}</span></td>
+    <td>${truncate(l.submitted_hash)}</td><td>${l.verification_time}</td></tr>`).join("");
+}
+
+loadDocuments();
+loadLogs();
+</script>
+</body>
+</html>
